@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Light Controller – Report</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:32px 20px;line-height:1.6;color:#222}
+  h1{margin-bottom:0} .sub{color:#666;margin-top:4px}
+  h2{border-bottom:2px solid #eee;padding-bottom:4px;margin-top:40px}
+  table{border-collapse:collapse;width:100%;margin:12px 0}
+  th,td{border:1px solid #ddd;padding:8px;text-align:left} th{background:#f5f5f5}
+  code,pre{background:#f4f4f4;border-radius:4px} code{padding:2px 5px} pre{padding:12px;overflow-x:auto}
+  .lights{display:flex;gap:10px;margin:16px 0}
+  .lights span{width:36px;height:36px;border-radius:50%;display:inline-block}
+  .placeholder{border:2px dashed #bbb;padding:30px;text-align:center;color:#888;border-radius:8px;margin:12px 0}
+</style>
+</head>
+<body>
+<h1>Traffic Light Controller</h1>
+<p class="sub">Wokwi Arduino + Java Swing · USB Serial · Sandra Jaimy</p>
+<div class="lights"><span style="background:#e53935"></span><span style="background:#fdd835"></span><span style="background:#43a047"></span></div>
+
+<h2>1. Goal</h2>
+<p>Build a small system where a Java Swing desktop application controls an Arduino traffic light through USB Serial.
+The observable result is light: three LEDs that the app can switch manually or set to an automatic cycle,
+while the app shows the current light in real time.</p>
+
+<h2>2. Arduino prototype (Wokwi)</h2>
+<p>The circuit was first built and tested in Wokwi, then the same sketch was uploaded to a real Arduino Uno.</p>
+<table>
+<tr><th>Part</th><th>Pin</th></tr>
+<tr><td>Red LED + 220 Ω resistor</td><td>D13</td></tr>
+<tr><td>Yellow LED + 220 Ω resistor</td><td>D12</td></tr>
+<tr><td>Green LED + 220 Ω resistor</td><td>D11</td></tr>
+<tr><td>LED cathodes</td><td>GND</td></tr>
+</table>
+<p>Wokwi project: <a href="#">add your Wokwi link here</a></p>
+<div class="placeholder">Screenshot of the Wokwi circuit</div>
+<p>The sketch uses <code>millis()</code> instead of <code>delay()</code>, so the Arduino keeps reading serial commands
+while the automatic cycle (green 5 s → yellow 2 s → red 5 s) is running.</p>
+
+<h2>3. Java Swing application</h2>
+<ul>
+<li>Lists available COM ports and connects/disconnects.</li>
+<li>Buttons: Red, Yellow, Green, Auto cycle, Off.</li>
+<li>A drawn traffic light that mirrors the real LEDs.</li>
+<li>A serial log showing every message sent (<code>-&gt;</code>) and received (<code>&lt;-</code>).</li>
+<li>Detects when the cable is unplugged and disables the controls.</li>
+</ul>
+<p>Two classes: <code>SerialConnection</code> (opens the port with jSerialComm, reads lines on a background thread, sends commands)
+and <code>TrafficLightApp</code> (the window). Incoming lines are passed to the Swing thread with
+<code>SwingUtilities.invokeLater</code> so the GUI is updated safely.</p>
+<div class="placeholder">Screenshot of the Java app</div>
+
+<h2>4. How Java and Arduino communicate</h2>
+<p>Both sides use 9600 baud and send plain text, one message per line ending with <code>\n</code>.</p>
+<table>
+<tr><th>Java → Arduino</th><th>Meaning</th></tr>
+<tr><td><code>RED</code> / <code>YELLOW</code> / <code>GREEN</code></td><td>Manual mode, show that light</td></tr>
+<tr><td><code>AUTO</code></td><td>Start automatic cycle</td></tr>
+<tr><td><code>OFF</code></td><td>All lights off</td></tr>
+<tr><td><code>STATUS</code></td><td>Ask for current state</td></tr>
+</table>
+<table>
+<tr><th>Arduino → Java</th><th>Meaning</th></tr>
+<tr><td><code>READY</code></td><td>Board started</td></tr>
+<tr><td><code>STATE:RED</code> etc.</td><td>Light changed</td></tr>
+<tr><td><code>MODE:AUTO</code> / <code>MODE:MANUAL</code></td><td>Current mode</td></tr>
+<tr><td><code>ERR:...</code></td><td>Unknown command</td></tr>
+</table>
+<p>Example: the user clicks <b>Red</b> → Java writes <code>RED\n</code> to the COM port → Arduino turns on D13 and replies
+<code>MODE:MANUAL</code> and <code>STATE:RED</code> → Java reads the reply and paints the red lamp. Because the app only
+changes its drawing when the Arduino confirms, the window always shows what the LEDs really do.</p>
+
+<h2>5. Testing</h2>
+<table>
+<tr><th>Test</th><th>Expected</th><th>Result</th></tr>
+<tr><td>Wokwi: Play</td><td>Green → yellow → red cycle</td><td></td></tr>
+<tr><td>Wokwi Serial Monitor: type <code>RED</code></td><td>Red LED on, <code>STATE:RED</code> printed</td><td></td></tr>
+<tr><td>Java: Connect</td><td>Log shows <code>READY</code>, lamp matches LEDs</td><td></td></tr>
+<tr><td>Java: Red / Yellow / Green</td><td>Real LED and drawn lamp change</td><td></td></tr>
+<tr><td>Java: Auto cycle</td><td>App follows the cycle live</td><td></td></tr>
+<tr><td>Unplug USB cable</td><td>"Connection lost", buttons disabled</td><td></td></tr>
+</table>
+
+<h2>6. Demo</h2>
+<div class="placeholder">Photo or video of the real Arduino with the Java app</div>
+
+<h2>7. Reflection</h2>
+<p><i>Write a few sentences in your own words: what worked, what was difficult (for example the Arduino resetting when the port opens, or the COM port being busy while the Serial Monitor is open) and what you would add next.</i></p>
+
+<h2>Source code</h2>
+<p><a href="https://github.com/Sandra-Jaimy/traffic-light">github.com/Sandra-Jaimy/traffic-light</a></p>
+</body>
+</html>

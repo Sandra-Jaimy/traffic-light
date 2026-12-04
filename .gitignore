@@ -1,0 +1,4 @@
+java-app/target/
+*.class
+.idea/
+*.iml
